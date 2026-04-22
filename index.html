@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrueContractor — Find the Right Contractor</title>
+  <meta name="description" content="Get matched with 1–3 trusted pros. No spam. No hassle." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232d5a47'/><polyline points='22,10 13,21 9,17' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --cream: #faf8f4; --paper: #f4f1eb; --ink: #1a1814;
+      --ink-light: #4a4640; --ink-muted: #8a857d;
+      --sage: #2d5a47; --sage-light: #3d7a62; --sage-pale: #e8f2ed;
+      --amber: #c4622a; --amber-pale: #fdf0e8;
+      --border: #e2ddd6;
+      --shadow-sm: 0 1px 3px rgba(26,24,20,0.06);
+      --shadow-md: 0 4px 12px rgba(26,24,20,0.08);
+      --shadow-lg: 0 12px 40px rgba(26,24,20,0.12);
+      --radius: 14px; --radius-lg: 20px;
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-body: 'DM Sans', system-ui, sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font-body); background: var(--cream); color: var(--ink); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+    ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    @keyframes typing { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+    @keyframes popIn { from{opacity:0;transform:scale(0.92) translateY(8px)} to{opacity:1;transform:scale(1) translateY(0)} }
+    @keyframes spin { to{transform:rotate(360deg)} }
+    .fade-up { animation: fadeUp 0.7s ease both; }
+    .fade-up-2 { animation: fadeUp 0.7s ease 0.15s both; }
+    .fade-up-3 { animation: fadeUp 0.7s ease 0.3s both; }
+    input, select, textarea, button { font-family: var(--font-body); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--sage) !important; }
+    @media (max-width: 768px) {
+      .hero-grid { grid-template-columns: 1fr !important; }
+      .chat-preview { display: none !important; }
+      .steps-grid { grid-template-columns: 1fr !important; }
+      .services-grid { grid-template-columns: 1fr 1fr !important; }
+      .trust-grid { grid-template-columns: 1fr !important; gap: 24px !important; }
+      .form-grid { grid-template-columns: 1fr !important; }
+      .dashboard-layout { flex-direction: column !important; }
+      .sidebar { width: 100% !important; max-height: 220px !important; flex-direction: row !important; overflow-x: auto !important; }
+      .sidebar-inner { flex-direction: row !important; }
+      .contractor-portal { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const CONTRACTORS = [
+      { id:1, name:"Marcus Reid", company:"Reid & Sons Plumbing", avatar:"MR", color:"#1a6b5a", specialty:"Plumbing", rating:4.9, reviews:134, verified:true, years:12, badge:"Top Rated", location:"2.4 mi away", responseTime:"Responds in ~10 min", bio:"Licensed master plumber with 12 years of residential experience. Specializing in leak detection, repiping, and full bathroom installs.", online:true },
+      { id:2, name:"Sofia Alvarez", company:"Alvarez Construction", avatar:"SA", color:"#2d4a8a", specialty:"General Contractor", rating:4.8, reviews:98, verified:true, years:9, badge:"Fast Responder", location:"3.1 mi away", responseTime:"Responds in ~5 min", bio:"Full-service remodeling and construction. From kitchen renovations to whole-home remodels — delivered on time and on budget.", online:true },
+      { id:3, name:"Derek Owens", company:"Owens Roofing Co.", avatar:"DO", color:"#7a3b1e", specialty:"Roofing", rating:4.7, reviews:76, verified:true, years:15, badge:"Licensed & Insured", location:"4.7 mi away", responseTime:"Responds in ~30 min", bio:"Family-owned roofing company since 2009. Specializing in shingle, tile, and flat roof systems.", online:false },
+    ];
+
+    const INIT_MSGS = {
+      1: [
+        { id:1, from:"contractor", text:"Hi! I saw your project request — sounds like something I can definitely help with. Can you share more details?", time:"10:02 AM" },
+        { id:2, from:"contractor", text:"I'm available this week and can get out within 24–48 hours for an assessment.", time:"10:03 AM" },
+      ],
+      2: [{ id:1, from:"contractor", text:"Hey! Just reviewed your project. I do this kind of work regularly — happy to walk you through everything.", time:"10:15 AM" }],
+      3: [{ id:1, from:"contractor", text:"Hello! Got matched with your project. Roofing is our specialty — let's figure out what you need.", time:"10:45 AM" }],
+    };
+
+    const PROJECT_TYPES = ["Plumbing","Roofing","Kitchen Remodel","Bathroom Remodel","HVAC","Electrical","Flooring","Painting","Landscaping","General Repair"];
+
+    // ── LANDING ──────────────────────────────────────────────────────────────
+    function Landing({ onSubmit }) {
+      const [form, setForm] = useState({ projectType:"", zip:"", description:"", name:"", phone:"", email:"" });
+      const [errors, setErrors] = useState({});
+      const [loading, setLoading] = useState(false);
+
+      const validate = () => {
+        const e = {};
+        if (!form.projectType) e.projectType = "Required";
+        if (form.zip.length < 5) e.zip = "Enter valid zip";
+        if (!form.name.trim()) e.name = "Required";
+        if (!form.email.includes("@")) e.email = "Enter valid email";
+        if (form.phone.length < 10) e.phone = "Enter valid phone";
+        return e;
+      };
+
+      const submit = async () => {
+        const e = validate();
+        if (Object.keys(e).length) { setErrors(e); return; }
+        setLoading(true);
+        await new Promise(r => setTimeout(r, 1600));
+        onSubmit(form);
+      };
+
+      const set = (k, v) => { setForm(f => ({...f, [k]:v})); setErrors(e => ({...e, [k]:null})); };
+
+      const inp = (err) => ({
+        width:"100%", padding:"11px 14px", borderRadius:10,
+        border:`1.5px solid ${err?"#d94f4f":"var(--border)"}`,
+        fontSize:15, color:"var(--ink)", background: err?"#fff8f8":"#fff",
+      });
+
+      const services = [
+        {icon:"🔧",name:"Plumbing",desc:"Leaks, installs & repiping"},
+        {icon:"🏠",name:"Roofing",desc:"Repair, replace & inspect"},
+        {icon:"🪵",name:"Remodeling",desc:"Kitchen, bath & beyond"},
+        {icon:"⚡",name:"Electrical",desc:"Panels, wiring & more"},
+        {icon:"❄️",name:"HVAC",desc:"AC, heating & air quality"},
+        {icon:"🎨",name:"Painting",desc:"Interior & exterior"},
+      ];
+
+      return (
+        <div style={{minHeight:"100vh",background:"var(--cream)"}}>
+          {/* NAV */}
+          <nav style={{position:"sticky",top:0,zIndex:100,background:"rgba(250,248,244,0.93)",backdropFilter:"blur(12px)",borderBottom:"1px solid var(--border)",padding:"0 24px"}}>
+            <div style={{maxWidth:1100,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between",height:60}}>
+              <div style={{display:"flex",alignItems:"center",gap:10}}>
+                <div style={{width:30,height:30,borderRadius:8,background:"var(--sage)",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:16,fontWeight:700}}>✓</div>
+                <span style={{fontFamily:"var(--font-display)",fontSize:20,fontWeight:500}}>TrueContractor</span>
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button onClick={()=>onSubmit(null,"contractor")} style={{padding:"7px 16px",borderRadius:8,border:"1.5px solid var(--border)",background:"transparent",color:"var(--ink-light)",fontSize:14,fontWeight:500,cursor:"pointer"}}>
+                  Contractor login
+                </button>
+                <button onClick={()=>document.getElementById("form-section").scrollIntoView({behavior:"smooth"})} style={{padding:"7px 18px",borderRadius:8,background:"var(--sage)",color:"#fff",fontSize:14,fontWeight:500,border:"none",cursor:"pointer"}}>
+                  Start project
+                </button>
+              </div>
+            </div>
+          </nav>
+
+          {/* HERO */}
+          <section style={{maxWidth:1100,margin:"0 auto",padding:"72px 24px 56px"}}>
+            <div className="hero-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:60,alignItems:"center"}}>
+              <div className="fade-up">
+                <div style={{display:"inline-flex",alignItems:"center",gap:6,background:"var(--sage-pale)",color:"var(--sage)",borderRadius:100,padding:"5px 14px",fontSize:13,fontWeight:500,marginBottom:24,border:"1px solid rgba(45,90,71,0.15)"}}>
+                  <div style={{width:6,height:6,borderRadius:"50%",background:"var(--sage)",animation:"pulse 2s infinite"}} />
+                  1–3 matched pros. Not 20 spammers.
+                </div>
+                <h1 style={{fontFamily:"var(--font-display)",fontSize:"clamp(36px,5vw,56px)",fontWeight:400,lineHeight:1.15,color:"var(--ink)",marginBottom:20,letterSpacing:"-0.02em"}}>
+                  Find the right contractor.<br/>
+                  <em style={{color:"var(--sage)",fontStyle:"italic"}}>No spam. No hassle.</em>
+                </h1>
+                <p style={{fontSize:17,color:"var(--ink-light)",lineHeight:1.7,marginBottom:32,maxWidth:460}}>
+                  Get matched with 1–3 trusted pros in your area and chat instantly — like texting a friend who happens to be an expert.
+                </p>
+                <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}>
+                  <button
+                    onClick={()=>document.getElementById("form-section").scrollIntoView({behavior:"smooth"})}
+                    style={{display:"flex",alignItems:"center",gap:8,padding:"13px 26px",borderRadius:12,background:"var(--sage)",color:"#fff",fontSize:16,fontWeight:500,border:"none",cursor:"pointer",boxShadow:"0 4px 14px rgba(45,90,71,0.3)"}}>
+                    Start Your Project →
+                  </button>
+                  <span style={{fontSize:14,color:"var(--ink-muted)"}}>✓ Free · No credit card</span>
+                </div>
+                <div style={{marginTop:40,display:"flex",alignItems:"center",gap:14}}>
+                  <div style={{display:"flex"}}>
+                    {["#2d5a47","#1e3a6e","#7a3b1e","#c4622a"].map((c,i)=>(
+                      <div key={i} style={{width:32,height:32,borderRadius:"50%",background:c,border:"2px solid var(--cream)",marginLeft:i?-8:0,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:11,fontWeight:700}}>
+                        {["M","S","D","R"][i]}
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <div style={{color:"#f0a030",fontSize:13}}>★★★★★</div>
+                    <div style={{fontSize:13,color:"var(--ink-muted)"}}>4.9 from 2,300+ homeowners</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Chat preview */}
+              <div className="chat-preview fade-up-2" style={{position:"relative"}}>
+                <div style={{background:"#fff",borderRadius:20,boxShadow:"var(--shadow-lg)",border:"1px solid var(--border)",overflow:"hidden",maxWidth:360,marginLeft:"auto"}}>
+                  <div style={{padding:"14px 18px",borderBottom:"1px solid var(--border)",display:"flex",alignItems:"center",gap:10}}>
+                    <div style={{width:36,height:36,borderRadius:"50%",background:"#1a6b5a",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:13,fontWeight:700}}>MR</div>
+                    <div>
+                      <div style={{fontWeight:600,fontSize:14}}>Marcus Reid</div>
+                      <div style={{fontSize:12,color:"var(--sage)",display:"flex",alignItems:"center",gap:4}}>
+                        <div style={{width:6,height:6,borderRadius:"50%",background:"var(--sage)"}} /> Online now
+                      </div>
+                    </div>
+                    <div style={{marginLeft:"auto",background:"var(--sage-pale)",borderRadius:20,padding:"3px 10px",fontSize:12,color:"var(--sage)",fontWeight:500}}>⭐ 4.9</div>
+                  </div>
+                  <div style={{padding:18,display:"flex",flexDirection:"column",gap:10}}>
+                    <div style={{alignSelf:"flex-start",background:"var(--paper)",borderRadius:"4px 14px 14px 14px",padding:"10px 13px",fontSize:14,maxWidth:"85%",lineHeight:1.5}}>
+                      Hi! I can definitely help with this 🔧 When works for you?
+                    </div>
+                    <div style={{alignSelf:"flex-end",background:"var(--sage)",borderRadius:"14px 4px 14px 14px",padding:"10px 13px",fontSize:14,color:"#fff",maxWidth:"80%",lineHeight:1.5}}>
+                      This week if possible!
+                    </div>
+                    <div style={{background:"var(--amber-pale)",border:"1.5px solid rgba(196,98,42,0.2)",borderRadius:12,padding:"12px 14px"}}>
+                      <div style={{fontSize:11,fontWeight:700,color:"var(--amber)",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:5}}>📋 Estimate</div>
+                      <div style={{fontSize:22,fontWeight:700,color:"var(--ink)",fontFamily:"var(--font-display)"}}>$385 – $450</div>
+                      <div style={{fontSize:13,color:"var(--ink-muted)",marginTop:2}}>Pipe repair · Same-day available</div>
+                      <div style={{marginTop:10,display:"flex",gap:6}}>
+                        <button style={{flex:1,padding:"7px",borderRadius:8,background:"var(--sage)",color:"#fff",border:"none",fontSize:12,fontWeight:600,cursor:"pointer"}}>Accept</button>
+                        <button style={{flex:1,padding:"7px",borderRadius:8,background:"transparent",color:"var(--ink-muted)",border:"1px solid var(--border)",fontSize:12,cursor:"pointer"}}>Discuss</button>
+                      </div>
+                    </div>
+                    <div style={{alignSelf:"flex-start",background:"var(--paper)",borderRadius:"4px 14px 14px 14px",padding:"11px 15px",display:"flex",gap:4}}>
+                      {[0,0.2,0.4].map((d,i)=><div key={i} style={{width:7,height:7,borderRadius:"50%",background:"var(--ink-muted)",animation:`typing 1.2s ease infinite ${d}s`}} />)}
+                    </div>
+                  </div>
+                </div>
+                <div style={{position:"absolute",top:-14,right:-10,background:"#fff",borderRadius:12,padding:"9px 13px",boxShadow:"var(--shadow-md)",border:"1px solid var(--border)",display:"flex",alignItems:"center",gap:7,fontSize:13,animation:"fadeIn 1s ease 0.8s both"}}>
+                  <div style={{width:8,height:8,borderRadius:"50%",background:"#22c55e"}} />
+                  <span style={{color:"var(--ink-light)",fontWeight:500}}>3 pros matched</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* HOW IT WORKS */}
+          <section style={{background:"var(--paper)",padding:"72px 24px",borderTop:"1px solid var(--border)",borderBottom:"1px solid var(--border)"}}>
+            <div style={{maxWidth:1100,margin:"0 auto"}}>
+              <div style={{textAlign:"center",marginBottom:48}}>
+                <div style={{fontFamily:"var(--font-display)",fontSize:11,letterSpacing:"0.15em",color:"var(--sage)",textTransform:"uppercase",marginBottom:10}}>How it works</div>
+                <h2 style={{fontFamily:"var(--font-display)",fontSize:"clamp(26px,4vw,40px)",fontWeight:400,color:"var(--ink)"}}>Three steps to your perfect contractor</h2>
+              </div>
+              <div className="steps-grid" style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:32}}>
+                {[
+                  {n:"01",title:"Describe your project",desc:"Tell us what you need in 30 seconds. No lengthy forms or phone calls."},
+                  {n:"02",title:"Get matched instantly",desc:"We surface 1–3 verified pros who actually specialize in your work."},
+                  {n:"03",title:"Chat & hire directly",desc:"Message contractors, compare quotes, and hire — all in one place."},
+                ].map((s,i)=>(
+                  <div key={i}>
+                    <div style={{fontSize:40,fontFamily:"var(--font-display)",fontWeight:300,color:"var(--border)",lineHeight:1,marginBottom:14}}>{s.n}</div>
+                    <h3 style={{fontFamily:"var(--font-display)",fontSize:21,fontWeight:500,color:"var(--ink)",marginBottom:8}}>{s.title}</h3>
+                    <p style={{color:"var(--ink-muted)",fontSize:15,lineHeight:1.7}}>{s.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* SERVICES */}
+          <section style={{padding:"72px 24px"}}>
+            <div style={{maxWidth:1100,margin:"0 auto"}}>
+              <div style={{textAlign:"center",marginBottom:40}}>
+                <div style={{fontFamily:"var(--font-display)",fontSize:11,letterSpacing:"0.15em",color:"var(--sage)",textTransform:"uppercase",marginBottom:10}}>Services</div>
+                <h2 style={{fontFamily:"var(--font-display)",fontSize:"clamp(26px,4vw,38px)",fontWeight:400,color:"var(--ink)"}}>What do you need done?</h2>
+              </div>
+              <div className="services-grid" style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:14}}>
+                {services.map((s,i)=>(
+                  <button key={i} onClick={()=>{set("projectType",s.name);document.getElementById("form-section").scrollIntoView({behavior:"smooth"});}}
+                    style={{background:"#fff",border:"1.5px solid var(--border)",borderRadius:14,padding:"22px 18px",textAlign:"left",cursor:"pointer",transition:"all 0.2s"}}
+                    onMouseEnter={e=>{e.currentTarget.style.borderColor="var(--sage)";e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="var(--shadow-md)";}}
+                    onMouseLeave={e=>{e.currentTarget.style.borderColor="var(--border)";e.currentTarget.style.transform="none";e.currentTarget.style.boxShadow="none";}}>
+                    <div style={{fontSize:26,marginBottom:8}}>{s.icon}</div>
+                    <div style={{fontWeight:600,fontSize:15,color:"var(--ink)",marginBottom:3}}>{s.name}</div>
+                    <div style={{fontSize:13,color:"var(--ink-muted)"}}>{s.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* TRUST */}
+          <section style={{background:"var(--sage)",padding:"64px 24px"}}>
+            <div style={{maxWidth:1100,margin:"0 auto"}}>
+              <div className="trust-grid" style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:40}}>
+                {[
+                  {icon:"🛡️",title:"License verified",desc:"Every contractor is license-checked before they join the platform."},
+                  {icon:"⭐",title:"Review-rated",desc:"Real reviews from real homeowners — no fake ratings, ever."},
+                  {icon:"⚡",title:"Fast response",desc:"Average first reply in under 15 minutes. Your time matters."},
+                ].map((t,i)=>(
+                  <div key={i} style={{color:"#fff",display:"flex",gap:14,alignItems:"flex-start"}}>
+                    <div style={{background:"rgba(255,255,255,0.15)",borderRadius:10,padding:"10px 12px",fontSize:20,flexShrink:0}}>{t.icon}</div>
+                    <div>
+                      <div style={{fontWeight:600,fontSize:17,marginBottom:5}}>{t.title}</div>
+                      <div style={{color:"rgba(255,255,255,0.72)",fontSize:14,lineHeight:1.65}}>{t.desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* FORM */}
+          <section id="form-section" style={{padding:"80px 24px"}}>
+            <div style={{maxWidth:660,margin:"0 auto"}}>
+              <div style={{textAlign:"center",marginBottom:40}}>
+                <h2 style={{fontFamily:"var(--font-display)",fontSize:"clamp(28px,4vw,42px)",fontWeight:400,color:"var(--ink)",marginBottom:10}}>Start your project</h2>
+                <p style={{color:"var(--ink-muted)",fontSize:16}}>Takes 60 seconds. Hear back in minutes.</p>
+              </div>
+              <div style={{background:"#fff",borderRadius:20,padding:"36px",boxShadow:"var(--shadow-lg)",border:"1px solid var(--border)"}}>
+                <div className="form-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:18}}>
+                  <div style={{gridColumn:"1/-1"}}>
+                    <label style={{display:"block",fontSize:13,fontWeight:600,color:"var(--ink)",marginBottom:5}}>Project type</label>
+                    <select value={form.projectType} onChange={e=>set("projectType",e.target.value)} style={{...inp(errors.projectType),appearance:"none"}}>
+                      <option value="">Select a project type…</option>
+                      {PROJECT_TYPES.map(t=><option key={t} value={t}>{t}</option>)}
+                    </select>
+                    {errors.projectType && <div style={{fontSize:12,color:"#d94f4f",marginTop:3}}>⚠ {errors.projectType}</div>}
+                  </div>
+                  {[
+                    {key:"zip",label:"Zip code",placeholder:"e.g. 92101",col:false},
+                    {key:"name",label:"Your name",placeholder:"Full name",col:false},
+                    {key:"email",label:"Email",placeholder:"you@email.com",col:false},
+                    {key:"phone",label:"Phone",placeholder:"(555) 000-0000",col:false},
+                  ].map(f=>(
+                    <div key={f.key}>
+                      <label style={{display:"block",fontSize:13,fontWeight:600,color:"var(--ink)",marginBottom:5}}>{f.label}</label>
+                      <input value={form[f.key]} onChange={e=>set(f.key,e.target.value)} placeholder={f.placeholder} style={inp(errors[f.key])} />
+                      {errors[f.key] && <div style={{fontSize:12,color:"#d94f4f",marginTop:3}}>⚠ {errors[f.key]}</div>}
+                    </div>
+                  ))}
+                  <div style={{gridColumn:"1/-1"}}>
+                    <label style={{display:"block",fontSize:13,fontWeight:600,color:"var(--ink)",marginBottom:5}}>Brief description <span style={{fontWeight:400,color:"var(--ink-muted)"}}>(optional)</span></label>
+                    <textarea value={form.description} onChange={e=>set("description",e.target.value)} rows={3} placeholder="Describe what you need done…" style={{...inp(false),resize:"vertical",minHeight:80}} />
+                  </div>
+                </div>
+                <button onClick={submit} disabled={loading} style={{width:"100%",marginTop:22,padding:"14px",background:loading?"var(--border)":"var(--sage)",color:loading?"var(--ink-muted)":"#fff",border:"none",borderRadius:12,fontSize:16,fontWeight:600,cursor:loading?"default":"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:loading?"none":"0 4px 14px rgba(45,90,71,0.3)"}}>
+                  {loading ? <><div style={{width:18,height:18,border:"2px solid var(--ink-muted)",borderTopColor:"transparent",borderRadius:"50%",animation:"spin 0.8s linear infinite"}} /> Matching you with contractors…</> : "Get matched now →"}
+                </button>
+                <p style={{textAlign:"center",color:"var(--ink-muted)",fontSize:13,marginTop:12}}>🔒 Your info is never sold or shared.</p>
+              </div>
+            </div>
+          </section>
+
+          <footer style={{borderTop:"1px solid var(--border)",padding:"28px 24px",textAlign:"center",color:"var(--ink-muted)",fontSize:14}}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginBottom:6}}>
+              <div style={{width:22,height:22,borderRadius:6,background:"var(--sage)",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:13,fontWeight:700}}>✓</div>
+              <span style={{fontFamily:"var(--font-display)",fontSize:15,fontWeight:500,color:"var(--ink)"}}>TrueContractor</span>
+            </div>
+            © 2025 TrueContractor. Trusted connections, real results.
+          </footer>
+        </div>
+      );
+    }
+
+    // ── MATCHING ─────────────────────────────────────────────────────────────
+    function Matching({ onDone }) {
+      const [step, setStep] = useState(0);
+      const steps = ["Verifying your zip code…","Searching vetted contractors…","Checking availability…","Finalizing your matches!"];
+      useEffect(()=>{
+        const t = setInterval(()=>{
+          setStep(s=>{ if(s>=steps.length-1){clearInterval(t);setTimeout(onDone,700);return s;} return s+1; });
+        },700);
+        return ()=>clearInterval(t);
+      },[]);
+      return (
+        <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"var(--cream)",padding:24}}>
+          <div style={{textAlign:"center",maxWidth:400,animation:"fadeIn 0.5s ease"}}>
+            <div style={{width:60,height:60,margin:"0 auto 28px",background:"var(--sage)",borderRadius:16,display:"flex",alignItems:"center",justifyContent:"center"}}>
+              <div style={{width:26,height:26,border:"3px solid rgba(255,255,255,0.3)",borderTopColor:"#fff",borderRadius:"50%",animation:"spin 0.9s linear infinite"}} />
+            </div>
+            <h2 style={{fontFamily:"var(--font-display)",fontSize:28,fontWeight:400,color:"var(--ink)",marginBottom:28}}>Finding your perfect match</h2>
+            <div style={{display:"flex",flexDirection:"column",gap:10}}>
+              {steps.map((s,i)=>(
+                <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"11px 14px",borderRadius:10,background:i<=step?"var(--sage-pale)":"transparent",border:`1px solid ${i<=step?"rgba(45,90,71,0.2)":"var(--border)"}`,transition:"all 0.4s",opacity:i>step?0.4:1}}>
+                  <div style={{width:20,height:20,borderRadius:"50%",background:i<step?"var(--sage)":i===step?"transparent":"var(--border)",border:i===step?"2px solid var(--sage)":"none",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:10,color:"#fff"}}>
+                    {i<step?"✓":i===step?<div style={{width:7,height:7,borderRadius:"50%",background:"var(--sage)",animation:"pulse 1s infinite"}} />:""}
+                  </div>
+                  <span style={{fontSize:14,color:i<=step?"var(--ink)":"var(--ink-muted)",fontWeight:i===step?500:400}}>{s}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ── HOMEOWNER DASHBOARD ───────────────────────────────────────────────────
+    function Dashboard({ project, onBack, onContractor }) {
+      const [sel, setSel] = useState(CONTRACTORS[0]);
+      const [msgs, setMsgs] = useState(INIT_MSGS);
+      const [input, setInput] = useState("");
+      const [typing, setTyping] = useState({});
+      const [unread, setUnread] = useState({2:1,3:1});
+      const [showProfile, setShowProfile] = useState(false);
+      const [accepted, setAccepted] = useState(null);
+      const [toast, setToast] = useState(null);
+      const endRef = useRef(null);
+
+      useEffect(()=>{ endRef.current?.scrollIntoView({behavior:"smooth"}); },[msgs,sel]);
+
+      const showToast = (t) => { setToast(t); setTimeout(()=>setToast(null),4000); };
+
+      // Auto quote from Marcus after 3s
+      useEffect(()=>{
+        const t = setTimeout(()=>{
+          const q = {id:Date.now(),from:"contractor",type:"quote",price:"$385 – $450",desc:project?.projectType||"Project repair",timeline:"Available this Thursday",time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
+          setMsgs(m=>({...m,1:[...m[1],q]}));
+          if(sel?.id!==1){setUnread(u=>({...u,1:(u[1]||0)+1}));showToast("Marcus Reid sent you a quote!");}
+        },3000);
+        return ()=>clearTimeout(t);
+      },[]);
+
+      // Sofia message after 5s
+      useEffect(()=>{
+        const t = setTimeout(()=>{
+          const m={id:Date.now(),from:"contractor",text:"I reviewed your request and I'm confident I can help. Available as early as this week.",time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
+          setMsgs(ms=>({...ms,2:[...ms[2],m]}));
+          if(sel?.id!==2){setUnread(u=>({...u,2:(u[2]||0)+1}));showToast("Sofia Alvarez sent a message!");}
+        },5000);
+        return ()=>clearTimeout(t);
+      },[]);
+
+      const send = () => {
+        if(!input.trim()) return;
+        const m={id:Date.now(),from:"homeowner",text:input,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
+        setMsgs(ms=>({...ms,[sel.id]:[...(ms[sel.id]||[]),m]}));
+        setInput("");
+        setTimeout(()=>{
+          setTyping(t=>({...t,[sel.id]:true}));
+          setTimeout(()=>{
+            setTyping(t=>({...t,[sel.id]:false}));
+            const replies=["Sounds good! I'll confirm shortly.","Perfect, let me check my schedule.","Great — yes, that's included in scope.","Happy to help! I'll need to see it in person first."];
+            const r={id:Date.now()+1,from:"contractor",text:replies[Math.floor(Math.random()*replies.length)],time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
+            setMsgs(ms=>({...ms,[sel.id]:[...(ms[sel.id]||[]),r]}));
+          },2200);
+        },800);
+      };
+
+      const pick = (c) => { setSel(c); setUnread(u=>({...u,[c.id]:0})); setShowProfile(false); };
+      const totalUnread = Object.values(unread).reduce((a,b)=>a+b,0);
+      const curMsgs = msgs[sel?.id]||[];
+
+      return (
+        <div style={{minHeight:"100vh",background:"var(--cream)",display:"flex",flexDirection:"column"}}>
+          {toast && <div style={{position:"fixed",top:18,right:18,zIndex:1000,background:"var(--ink)",color:"#fff",padding:"11px 18px",borderRadius:12,fontSize:14,fontWeight:500,boxShadow:"var(--shadow-lg)",animation:"popIn 0.3s ease",maxWidth:300}}>🔔 {toast}</div>}
+
+          {/* Header */}
+          <div style={{background:"#fff",borderBottom:"1px solid var(--border)",padding:"0 20px",height:58,display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0,position:"sticky",top:0,zIndex:50}}>
+            <div style={{display:"flex",alignItems:"center",gap:12}}>
+              <button onClick={onBack} style={{background:"none",border:"none",cursor:"pointer",color:"var(--ink-muted)",fontSize:18,padding:"4px 8px"}}>←</button>
+              <div style={{display:"flex",alignItems:"center",gap:7}}>
+                <div style={{width:26,height:26,borderRadius:7,background:"var(--sage)",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:14,fontWeight:700}}>✓</div>
+                <span style={{fontFamily:"var(--font-display)",fontSize:17,fontWeight:500}}>TrueContractor</span>
+              </div>
+            </div>
+            <div style={{display:"flex",alignItems:"center",gap:10}}>
+              <div style={{background:"var(--sage-pale)",borderRadius:8,padding:"4px 11px",fontSize:13,color:"var(--sage)",fontWeight:500}}>
+                {project?.projectType||"Your Project"}
+              </div>
+              {totalUnread>0 && <div style={{background:"var(--amber)",color:"#fff",borderRadius:"50%",width:20,height:20,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:700}}>{totalUnread}</div>}
+              <button onClick={onContractor} style={{padding:"5px 12px",borderRadius:8,border:"1.5px solid var(--border)",background:"transparent",color:"var(--ink-light)",fontSize:13,fontWeight:500,cursor:"pointer"}}>Contractor view →</button>
+            </div>
+          </div>
+
+          {/* Body */}
+          <div className="dashboard-layout" style={{flex:1,display:"flex",overflow:"hidden",maxHeight:"calc(100vh - 58px)"}}>
+            {/* Sidebar */}
+            <div className="sidebar" style={{width:280,flexShrink:0,borderRight:"1px solid var(--border)",background:"#fff",display:"flex",flexDirection:"column",overflow:"hidden"}}>
+              <div style={{padding:"13px 18px",borderBottom:"1px solid var(--border)",flexShrink:0}}>
+                <div style={{fontSize:11,fontWeight:700,color:"var(--ink-muted)",textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:4}}>Your matches</div>
+                <div style={{fontSize:12,color:"var(--ink-light)",display:"flex",alignItems:"center",gap:5}}>
+                  <div style={{width:5,height:5,borderRadius:"50%",background:"var(--sage)"}} /> 3 vetted contractors
+                </div>
+              </div>
+              <div className="sidebar-inner" style={{flex:1,overflowY:"auto"}}>
+                {CONTRACTORS.map(c=>{
+                  const last=msgs[c.id]?.slice(-1)[0];
+                  const isSel=sel?.id===c.id;
+                  return (
+                    <button key={c.id} onClick={()=>pick(c)} style={{width:"100%",padding:"13px 18px",display:"flex",gap:10,alignItems:"center",background:isSel?"var(--sage-pale)":"transparent",borderLeft:isSel?"3px solid var(--sage)":"3px solid transparent",border:"none",borderBottom:"1px solid var(--border)",cursor:"pointer",textAlign:"left"}}>
+                      <div style={{position:"relative",flexShrink:0}}>
+                        <div style={{width:40,height:40,borderRadius:"50%",background:c.color,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,fontWeight:700}}>{c.avatar}</div>
+                        {c.online && <div style={{position:"absolute",bottom:1,right:1,width:9,height:9,borderRadius:"50%",background:"#22c55e",border:"2px solid #fff"}} />}
+                      </div>
+                      <div style={{flex:1,minWidth:0}}>
+                        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                          <span style={{fontWeight:600,fontSize:14,color:"var(--ink)"}}>{c.name}</span>
+                          {unread[c.id]>0 && <span style={{background:"var(--sage)",color:"#fff",borderRadius:"50%",width:17,height:17,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,flexShrink:0}}>{unread[c.id]}</span>}
+                        </div>
+                        <div style={{fontSize:12,color:"var(--ink-muted)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",marginTop:1}}>
+                          {last?.type==="quote"?"💰 Sent a quote":last?.text||"…"}
+                        </div>
+                        <div style={{fontSize:11,color:"var(--ink-muted)",marginTop:3}}>⭐ {c.rating} · {c.specialty}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              {accepted && <div style={{padding:"12px 18px",background:"var(--sage-pale)",borderTop:"1px solid rgba(45,90,71,0.15)",fontSize:13,color:"var(--sage)",fontWeight:600}}>✓ Quote accepted from {accepted.name}</div>}
+            </div>
+
+            {/* Chat */}
+            <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+              {/* Chat header */}
+              <div style={{padding:"11px 20px",borderBottom:"1px solid var(--border)",background:"#fff",display:"flex",alignItems:"center",gap:12}}>
+                <div style={{position:"relative"}}>
+                  <div style={{width:38,height:38,borderRadius:"50%",background:sel.color,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,fontWeight:700}}>{sel.avatar}</div>
+                  {sel.online && <div style={{position:"absolute",bottom:1,right:1,width:9,height:9,borderRadius:"50%",background:"#22c55e",border:"2px solid #fff"}} />}
+                </div>
+                <div style={{flex:1}}>
+                  <div style={{fontWeight:700,fontSize:15,color:"var(--ink)"}}>{sel.name}</div>
+                  <div style={{fontSize:12,color:"var(--ink-muted)"}}>{sel.location} · {sel.responseTime}</div>
+                </div>
+                <button onClick={()=>setShowProfile(p=>!p)} style={{padding:"5px 13px",borderRadius:8,background:"transparent",border:"1.5px solid var(--border)",color:"var(--ink-muted)",fontSize:12,fontWeight:500,cursor:"pointer"}}>
+                  👤 Profile
+                </button>
+              </div>
+
+              {/* Messages */}
+              <div style={{flex:1,overflowY:"auto",padding:"20px",display:"flex",flexDirection:"column",gap:8,background:"var(--cream)"}}>
+                {curMsgs.map(msg=>{
+                  const isMe=msg.from==="homeowner";
+                  if(msg.type==="quote") return (
+                    <div key={msg.id} style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-start",animation:"popIn 0.3s ease"}}>
+                      <div style={{display:"flex",gap:8,alignItems:"flex-end"}}>
+                        <div style={{width:26,height:26,borderRadius:"50%",background:sel.color,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:9,fontWeight:700,flexShrink:0}}>{sel.avatar}</div>
+                        <div style={{background:"#fff",borderRadius:"4px 14px 14px 14px",boxShadow:"var(--shadow-md)",border:"1.5px solid var(--border)",overflow:"hidden",maxWidth:280}}>
+                          <div style={{background:"var(--amber)",padding:"9px 14px",display:"flex",alignItems:"center",gap:6}}>
+                            <span style={{color:"#fff",fontWeight:700,fontSize:12,textTransform:"uppercase",letterSpacing:"0.06em"}}>📋 Estimate</span>
+                          </div>
+                          <div style={{padding:"14px"}}>
+                            <div style={{fontFamily:"var(--font-display)",fontSize:24,fontWeight:500,color:"var(--ink)",marginBottom:3}}>{msg.price}</div>
+                            <div style={{fontSize:13,color:"var(--ink-light)",marginBottom:3}}>{msg.desc}</div>
+                            <div style={{fontSize:12,color:"var(--ink-muted)"}}>🗓 {msg.timeline}</div>
+                            {accepted?.id!==sel.id ? (
+                              <div style={{display:"flex",gap:7,marginTop:12}}>
+                                <button onClick={()=>{setAccepted(sel);showToast("Quote accepted! We'll notify the contractor.");}} style={{flex:1,padding:"8px",borderRadius:9,background:"var(--sage)",color:"#fff",border:"none",fontSize:12,fontWeight:600,cursor:"pointer"}}>✓ Accept</button>
+                                <button style={{flex:1,padding:"8px",borderRadius:9,background:"transparent",color:"var(--ink-muted)",border:"1.5px solid var(--border)",fontSize:12,cursor:"pointer"}}>Discuss</button>
+                              </div>
+                            ) : (
+                              <div style={{marginTop:10,padding:"7px 10px",background:"var(--sage-pale)",borderRadius:8,color:"var(--sage)",fontSize:12,fontWeight:600}}>✓ Quote accepted</div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{marginLeft:34,fontSize:11,color:"var(--ink-muted)"}}>{msg.time}</div>
+                    </div>
+                  );
+                  return (
+                    <div key={msg.id} style={{display:"flex",flexDirection:"column",gap:2,alignItems:isMe?"flex-end":"flex-start",animation:"popIn 0.25s ease"}}>
+                      <div style={{display:"flex",gap:8,alignItems:"flex-end"}}>
+                        {!isMe && <div style={{width:26,height:26,borderRadius:"50%",background:sel.color,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:9,fontWeight:700,flexShrink:0}}>{sel.avatar}</div>}
+                        <div style={{maxWidth:320,padding:"10px 14px",fontSize:14,lineHeight:1.55,borderRadius:isMe?"14px 4px 14px 14px":"4px 14px 14px 14px",background:isMe?"var(--sage)":"#fff",color:isMe?"#fff":"var(--ink)",boxShadow:"var(--shadow-sm)"}}>
+                          {msg.text}
+                        </div>
+                      </div>
+                      <div style={{marginLeft:isMe?0:34,fontSize:11,color:"var(--ink-muted)"}}>{msg.time}</div>
+                    </div>
+                  );
+                })}
+                {typing[sel.id] && (
+                  <div style={{display:"flex",gap:8,alignItems:"flex-end"}}>
+                    <div style={{width:26,height:26,borderRadius:"50%",background:sel.color,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:9,fontWeight:700,flexShrink:0}}>{sel.avatar}</div>
+                    <div style={{background:"#fff",borderRadius:"4px 14px 14px 14px",padding:"11px 14px",display:"flex",gap:4,boxShadow:"var(--shadow-sm)"}}>
+                      {[0,0.2,0.4].map((d,i)=><div key={i} style={{width:7,height:7,borderRadius:"50%",background:"var(--ink-muted)",animation:`typing 1.2s ease infinite ${d}s`}} />)}
+                    </div>
+                  </div>
+                )}
+                <div ref={endRef} />
+              </div>
+
+              {/* Input */}
+              <div style={{padding:"14px 20px",borderTop:"1px solid var(--border)",background:"#fff"}}>
+                <div style={{display:"flex",gap:9}}>
+                  <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&send()} placeholder="Type a message…" style={{flex:1,padding:"11px 15px",borderRadius:11,border:"1.5px solid var(--border)",fontSize:15,color:"var(--ink)",outline:"none",background:"var(--paper)"}} />
+                  <button onClick={send} style={{width:44,height:44,borderRadius:11,background:input.trim()?"var(--sage)":"var(--border)",border:"none",cursor:input.trim()?"pointer":"default",color:input.trim()?"#fff":"var(--ink-muted)",fontSize:18,flexShrink:0}}>➤</button>
+                </div>
+              </div>
+            </div>
+
+            {/* Profile panel */}
+            {showProfile && (
+              <div style={{width:260,flexShrink:0,borderLeft:"1px solid var(--border)",background:"#fff",overflowY:"auto",animation:"slideIn 0.25s ease",padding:20}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
+                  <div style={{fontWeight:700,fontSize:14}}>Profile</div>
+                  <button onClick={()=>setShowProfile(false)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--ink-muted)",fontSize:18}}>✕</button>
+                </div>
+                <div style={{textAlign:"center",marginBottom:16}}>
+                  <div style={{width:64,height:64,borderRadius:"50%",background:sel.color,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,fontWeight:700,margin:"0 auto 10px"}}>{sel.avatar}</div>
+                  <div style={{fontWeight:700,fontSize:16,color:"var(--ink)"}}>{sel.name}</div>
+                  <div style={{fontSize:13,color:"var(--ink-muted)"}}>{sel.company}</div>
+                  <div style={{display:"inline-flex",alignItems:"center",gap:4,background:"var(--sage-pale)",color:"var(--sage)",borderRadius:20,padding:"3px 10px",fontSize:12,fontWeight:600,marginTop:7}}>✓ Verified Pro</div>
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:16}}>
+                  {[["Rating",`⭐ ${sel.rating}`],["Reviews",sel.reviews],["Exp.",`${sel.years} yrs`],["Type",sel.specialty]].map(([l,v])=>(
+                    <div key={l} style={{background:"var(--paper)",borderRadius:9,padding:"9px",textAlign:"center"}}>
+                      <div style={{fontWeight:700,fontSize:15,color:"var(--ink)"}}>{v}</div>
+                      <div style={{fontSize:11,color:"var(--ink-muted)",marginTop:1}}>{l}</div>
+                    </div>
+                  ))}
+                </div>
+                <p style={{fontSize:13,color:"var(--ink-light)",lineHeight:1.65}}>{sel.bio}</p>
+                <div style={{marginTop:12,fontSize:13,color:"var(--ink-muted)"}}>🕐 {sel.responseTime}</div>
+                <div style={{marginTop:6,fontSize:13,color:"var(--ink-muted)"}}>📍 {sel.location}</div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ── CONTRACTOR DASHBOARD ──────────────────────────────────────────────────
+    function ContractorView({ onBack }) {
+      const [selLead, setSelLead] = useState(null);
+      const [input, setInput] = useState("");
+      const [msgs, setMsgs] = useState([
+        {id:1,from:"homeowner",text:"Hi, I have a leaking pipe under my kitchen sink. It's been dripping for a few days.",time:"10:00 AM"},
+        {id:2,from:"homeowner",text:"I'm in zip 92101. What are your rates?",time:"10:01 AM"},
+      ]);
+      const [quoteModal, setQuoteModal] = useState(false);
+      const [qForm, setQForm] = useState({price:"",timeline:"",notes:""});
+      const [sentQuote, setSentQuote] = useState(false);
+      const endRef = useRef(null);
+
+      useEffect(()=>{ endRef.current?.scrollIntoView({behavior:"smooth"}); },[msgs]);
+
+      const leads = [
+        {id:1,homeowner:"Alex K.",project:"Plumbing",desc:"Leaking pipe under kitchen sink",zip:"92101",status:"new",received:"10 min ago",urgency:"Urgent"},
+        {id:2,homeowner:"Priya M.",project:"General Repair",desc:"Multiple small repairs needed",zip:"92103",status:"viewed",received:"1 hr ago",urgency:"This week"},
+      ];
+
+      const send = () => {
+        if(!input.trim()) return;
+        setMsgs(m=>[...m,{id:Date.now(),from:"contractor",text:input,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}]);
+        setInput("");
+      };
+
+      const sendQuote = () => {
+        setQuoteModal(false); setSentQuote(true);
+        setMsgs(m=>[...m,{id:Date.now(),from:"contractor",type:"quote",price:qForm.price,timeline:qForm.timeline,notes:qForm.notes,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}]);
+      };
+
+      return (
+        <div style={{minHeight:"100vh",background:"var(--cream)"}}>
+          <div style={{background:"var(--ink)",color:"#fff",padding:"0 24px",height:58,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+            <div style={{display:"flex",alignItems:"center",gap:14}}>
+              <button onClick={onBack} style={{background:"rgba(255,255,255,0.1)",border:"none",cursor:"pointer",color:"#fff",borderRadius:8,padding:"5px 12px",fontSize:13}}>← Back</button>
+              <span style={{fontFamily:"var(--font-display)",fontSize:18,fontWeight:400,color:"rgba(255,255,255,0.9)"}}>Contractor Portal</span>
+            </div>
+            <div style={{display:"flex",alignItems:"center",gap:9}}>
+              <div style={{width:32,height:32,borderRadius:"50%",background:"#1a6b5a",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:700,color:"#fff"}}>MR</div>
+              <div>
+                <div style={{fontSize:13,fontWeight:600}}>Marcus Reid</div>
+                <div style={{fontSize:11,color:"rgba(255,255,255,0.5)"}}>Reid & Sons Plumbing</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="contractor-portal" style={{maxWidth:1100,margin:"0 auto",padding:"28px 20px",display:"grid",gridTemplateColumns:"300px 1fr",gap:20}}>
+            {/* Leads */}
+            <div>
+              <div style={{fontWeight:700,fontSize:12,color:"var(--ink-muted)",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:12}}>Incoming leads</div>
+              <div style={{display:"flex",flexDirection:"column",gap:10}}>
+                {leads.map(l=>(
+                  <button key={l.id} onClick={()=>setSelLead(l)} style={{background:"#fff",borderRadius:14,padding:"15px",border:`1.5px solid ${selLead?.id===l.id?"var(--sage)":"var(--border)"}`,textAlign:"left",cursor:"pointer",fontFamily:"var(--font-body)"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",marginBottom:7}}>
+                      <div style={{fontWeight:700,fontSize:15,color:"var(--ink)"}}>{l.homeowner}</div>
+                      <div style={{display:"flex",gap:5}}>
+                        {l.status==="new" && <span style={{background:"#fee2e2",color:"#ef4444",borderRadius:20,padding:"2px 8px",fontSize:11,fontWeight:700}}>NEW</span>}
+                        <span style={{background:"var(--amber-pale)",color:"var(--amber)",borderRadius:20,padding:"2px 8px",fontSize:11,fontWeight:600}}>{l.urgency}</span>
+                      </div>
+                    </div>
+                    <div style={{fontSize:13,color:"var(--ink-light)",marginBottom:4}}>{l.project} · {l.zip}</div>
+                    <div style={{fontSize:12,color:"var(--ink-muted)",lineHeight:1.5}}>{l.desc}</div>
+                    <div style={{marginTop:8,fontSize:11,color:"var(--ink-muted)",display:"flex",justifyContent:"space-between"}}>
+                      <span>Received {l.received}</span>
+                      <span style={{color:"var(--sage)",fontWeight:500}}>View →</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+              {/* Stats */}
+              <div style={{marginTop:20,background:"#fff",borderRadius:14,padding:"14px",border:"1px solid var(--border)"}}>
+                <div style={{fontWeight:700,fontSize:11,color:"var(--ink-muted)",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:10}}>Your stats</div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                  {[["Response rate","97%"],["Avg response","8 min"],["Jobs won","42"],["Rating","⭐ 4.9"]].map(([l,v])=>(
+                    <div key={l} style={{background:"var(--paper)",borderRadius:8,padding:"9px",textAlign:"center"}}>
+                      <div style={{fontWeight:700,fontSize:16,color:"var(--ink)"}}>{v}</div>
+                      <div style={{fontSize:11,color:"var(--ink-muted)",marginTop:1}}>{l}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Chat */}
+            <div style={{background:"#fff",borderRadius:14,border:"1.5px solid var(--border)",overflow:"hidden",display:"flex",flexDirection:"column"}}>
+              {selLead ? (
+                <>
+                  <div style={{padding:"14px 20px",borderBottom:"1px solid var(--border)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                    <div>
+                      <div style={{fontWeight:700,fontSize:16,color:"var(--ink)"}}>{selLead.homeowner} — {selLead.project}</div>
+                      <div style={{fontSize:13,color:"var(--ink-muted)"}}>📍 {selLead.zip} · {selLead.received}</div>
+                    </div>
+                    <div style={{display:"flex",gap:8}}>
+                      {!sentQuote && <button onClick={()=>setQuoteModal(true)} style={{padding:"7px 15px",borderRadius:9,background:"var(--amber)",color:"#fff",border:"none",fontSize:13,fontWeight:600,cursor:"pointer"}}>💰 Send quote</button>}
+                      <button style={{padding:"7px 14px",borderRadius:9,background:"var(--sage)",color:"#fff",border:"none",fontSize:13,fontWeight:600,cursor:"pointer"}}>Accept lead</button>
+                      <button style={{padding:"7px 14px",borderRadius:9,background:"transparent",color:"var(--ink-muted)",border:"1.5px solid var(--border)",fontSize:13,cursor:"pointer"}}>Decline</button>
+                    </div>
+                  </div>
+                  <div style={{flex:1,overflowY:"auto",padding:"20px",display:"flex",flexDirection:"column",gap:8,background:"var(--cream)",minHeight:280}}>
+                    {msgs.map(m=>{
+                      const isMe=m.from==="contractor";
+                      if(m.type==="quote") return (
+                        <div key={m.id} style={{display:"flex",justifyContent:"flex-end"}}>
+                          <div style={{background:"var(--amber-pale)",border:"1.5px solid rgba(196,98,42,0.25)",borderRadius:"14px 4px 14px 14px",padding:"13px 15px",maxWidth:260}}>
+                            <div style={{fontSize:11,fontWeight:700,color:"var(--amber)",textTransform:"uppercase",marginBottom:5}}>📋 Estimate Sent</div>
+                            <div style={{fontFamily:"var(--font-display)",fontSize:20,fontWeight:500,color:"var(--ink)"}}>{m.price?`$${m.price}`:"See notes"}</div>
+                            <div style={{fontSize:12,color:"var(--ink-muted)",marginTop:2}}>{m.timeline}</div>
+                            {m.notes && <div style={{fontSize:12,color:"var(--ink-light)",marginTop:5,lineHeight:1.5}}>{m.notes}</div>}
+                          </div>
+                        </div>
+                      );
+                      return (
+                        <div key={m.id} style={{display:"flex",justifyContent:isMe?"flex-end":"flex-start"}}>
+                          <div style={{maxWidth:320,padding:"10px 14px",fontSize:14,lineHeight:1.55,borderRadius:isMe?"14px 4px 14px 14px":"4px 14px 14px 14px",background:isMe?"var(--ink)":"#fff",color:isMe?"#fff":"var(--ink)",boxShadow:"var(--shadow-sm)"}}>
+                            {m.text}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <div ref={endRef} />
+                  </div>
+                  <div style={{padding:"14px 20px",borderTop:"1px solid var(--border)"}}>
+                    <div style={{display:"flex",gap:8}}>
+                      <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&send()} placeholder="Reply to homeowner…" style={{flex:1,padding:"10px 14px",borderRadius:10,border:"1.5px solid var(--border)",fontSize:14,outline:"none"}} />
+                      <button onClick={send} style={{width:42,height:42,borderRadius:10,background:"var(--ink)",border:"none",cursor:"pointer",color:"#fff",fontSize:17}}>➤</button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",color:"var(--ink-muted)",gap:10,padding:40,minHeight:360}}>
+                  <div style={{fontSize:32}}>📬</div>
+                  <div style={{fontWeight:600,color:"var(--ink)",fontSize:16}}>Select a lead to get started</div>
+                  <div style={{fontSize:14,textAlign:"center",maxWidth:260,lineHeight:1.6}}>You have {leads.length} active leads. Click one to view and message the homeowner.</div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Quote modal */}
+          {quoteModal && (
+            <div style={{position:"fixed",inset:0,background:"rgba(26,24,20,0.5)",zIndex:100,display:"flex",alignItems:"center",justifyContent:"center",padding:24}} onClick={()=>setQuoteModal(false)}>
+              <div style={{background:"#fff",borderRadius:20,padding:"28px",width:"100%",maxWidth:420,boxShadow:"var(--shadow-lg)",animation:"popIn 0.25s ease"}} onClick={e=>e.stopPropagation()}>
+                <h3 style={{fontFamily:"var(--font-display)",fontSize:22,fontWeight:400,color:"var(--ink)",marginBottom:4}}>Send an estimate</h3>
+                <p style={{fontSize:13,color:"var(--ink-muted)",marginBottom:20}}>This will appear as a quote card in the chat.</p>
+                <div style={{display:"flex",flexDirection:"column",gap:14}}>
+                  {[
+                    {key:"price",label:"Estimated price ($)",ph:"e.g. 350 - 450"},
+                    {key:"timeline",label:"Timeline / availability",ph:"e.g. Available Thursday"},
+                    {key:"notes",label:"Additional notes (optional)",ph:"Scope, materials, etc.",multi:true},
+                  ].map(f=>(
+                    <div key={f.key}>
+                      <label style={{display:"block",fontSize:13,fontWeight:600,color:"var(--ink)",marginBottom:4}}>{f.label}</label>
+                      {f.multi
+                        ? <textarea value={qForm[f.key]} onChange={e=>setQForm(q=>({...q,[f.key]:e.target.value}))} rows={2} placeholder={f.ph} style={{width:"100%",padding:"10px 13px",borderRadius:9,border:"1.5px solid var(--border)",fontSize:14,resize:"none",outline:"none"}} />
+                        : <input value={qForm[f.key]} onChange={e=>setQForm(q=>({...q,[f.key]:e.target.value}))} placeholder={f.ph} style={{width:"100%",padding:"10px 13px",borderRadius:9,border:"1.5px solid var(--border)",fontSize:14,outline:"none"}} />
+                      }
+                    </div>
+                  ))}
+                </div>
+                <div style={{display:"flex",gap:9,marginTop:20}}>
+                  <button onClick={sendQuote} style={{flex:1,padding:"11px",borderRadius:10,background:"var(--amber)",color:"#fff",border:"none",fontSize:15,fontWeight:600,cursor:"pointer"}}>Send estimate</button>
+                  <button onClick={()=>setQuoteModal(false)} style={{padding:"11px 18px",borderRadius:10,background:"transparent",color:"var(--ink-muted)",border:"1.5px solid var(--border)",fontSize:15,cursor:"pointer"}}>Cancel</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ── ROOT ──────────────────────────────────────────────────────────────────
+    function App() {
+      const [view, setView] = useState("landing");
+      const [project, setProject] = useState(null);
+
+      const handleSubmit = (form, mode) => {
+        if(mode==="contractor"){setView("contractor");return;}
+        setProject(form);
+        setView("matching");
+      };
+
+      if(view==="landing") return <Landing onSubmit={handleSubmit} />;
+      if(view==="matching") return <Matching onDone={()=>setView("dashboard")} />;
+      if(view==="dashboard") return <Dashboard project={project} onBack={()=>setView("landing")} onContractor={()=>setView("contractor")} />;
+      if(view==="contractor") return <ContractorView onBack={()=>setView("landing")} />;
+      return null;
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
